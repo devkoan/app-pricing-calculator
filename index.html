@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Pricing Calculator — Simulate Your App Revenue by Tier</title>
+<meta name="description" content="Free app pricing calculator for indie developers. Simulate revenue across multiple pricing tiers, compare App Store vs direct sales, and project 12-month income.">
+<meta name="keywords" content="app pricing calculator, app store revenue calculator, freemium pricing model, subscription app revenue, ios app pricing tiers, indie developer revenue simulator">
+<meta property="og:title" content="App Pricing Calculator — Simulate Your App Revenue by Tier">
+<meta property="og:description" content="Model your app's pricing tiers, platform fees, and conversion rates. See exactly what you'll earn before you ship.">
+<meta property="og:url" content="https://devkoan.github.io/app-pricing-calculator/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="App Pricing Calculator — devkoan">
+<meta name="twitter:description" content="Simulate your app revenue across pricing tiers before you ship.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #080b0f;
+  --bg2:      #0d1117;
+  --surface:  #111820;
+  --surface2: #161d27;
+  --border:   #1e2a38;
+  --border2:  #253040;
+  --text:     #d4e0ee;
+  --text2:    #6b8099;
+  --text3:    #334455;
+  --accent:   #f5c842;
+  --accent2:  #d4a820;
+  --t0: #f5c842; /* Free / tier 0 */
+  --t1: #38bdf8; /* tier 1 */
+  --t2: #a78bfa; /* tier 2 */
+  --t3: #fb7185; /* tier 3 */
+  --t4: #34d399; /* tier 4 */
+  --green: #34d399;
+  --red:   #fb7185;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* grid texture */
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(30,42,56,0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,42,56,0.3) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.layer { position:relative; z-index:1; }
+
+/* ── Header ── */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 0.875rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg2);
+}
+
+.logo {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.nav-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.nav-links a {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text3);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color 0.15s;
+}
+
+.nav-links a:hover { color: var(--text2); }
+
+/* ── Hero ── */
+.hero {
+  padding: 3.5rem 2rem 2rem;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.tag {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tag-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50% { opacity:0.4; transform:scale(0.7); }
+}
+
+h1 {
+  font-family: var(--mono);
+  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.75rem;
+  color: var(--text);
+}
+
+h1 em { color: var(--accent); font-style: normal; }
+
+.hero-desc {
+  font-size: 0.9rem;
+  color: var(--text2);
+  max-width: 520px;
+  margin-bottom: 0.5rem;
+}
+
+/* ── Main layout ── */
+.main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 4rem;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media(max-width:820px) {
+  .main { grid-template-columns: 1fr; }
+  header { padding: 0.875rem 1rem; }
+  .hero { padding: 2rem 1rem 1.5rem; }
+  .main { padding: 1rem 1rem 3rem; }
+  .nav-links { display:none; }
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-title {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text2);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card-body { padding: 1.25rem; }
+
+/* ── Platform settings ── */
+.platform-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.pill {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  padding: 0.35rem 0.75rem;
+  border-radius: 2px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pill:hover { border-color: var(--accent); color: var(--accent); }
+.pill.active { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+
+.fee-display {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--text3);
+  margin-top: 0.5rem;
+}
+
+.fee-display strong { color: var(--text2); }
+
+/* ── Model type ── */
+.model-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ── Tiers ── */
+.tier-list { display: flex; flex-direction: column; gap: 0.875rem; }
+
+.tier-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1rem 1.125rem;
+  position: relative;
+  transition: border-color 0.15s;
+}
+
+.tier-item:hover { border-color: var(--border2); }
+
+.tier-accent-bar {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 4px 0 0 4px;
+}
+
+.tier-row1 {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.tier-name-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  outline: none;
+  padding: 2px 4px;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+
+.tier-name-input:focus { border-bottom-color: var(--accent); }
+
+.tier-price-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tier-price-sym {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text3);
+}
+
+.tier-price-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border2);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  width: 60px;
+  outline: none;
+  text-align: center;
+  padding: 2px 4px;
+  transition: border-color 0.15s;
+}
+
+.tier-price-input:focus { border-bottom-color: var(--accent); }
+
+.tier-del {
+  background: transparent;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 2px;
+  transition: color 0.15s;
+}
+
+.tier-del:hover { color: var(--red); }
+
+.tier-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.tier-field label {
+  font-family: var(--mono);
+  font-size: 0.57rem;
+  color: var(--text3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.tier-field-input {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  width: 100%;
+  outline: none;
+  padding: 0.35rem 0.5rem;
+  transition: border-color 0.15s;
+}
+
+.tier-field-input:focus { border-color: var(--border2); }
+
+.tier-output {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tier-rev-gross {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text2);
+}
+
+.tier-rev-net {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.add-tier-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: transparent;
+  border: 1px dashed var(--border2);
+  border-radius: 4px;
+  color: var(--text3);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 0.5rem;
+}
+
+.add-tier-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Growth slider ── */
+.growth-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+
+.growth-label { font-size: 0.8rem; color: var(--text2); }
+.growth-val { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); font-weight: 600; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--border2);
+  outline: none;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px; height: 13px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.4); }
+
+/* ── Right column ── */
+.right-col { display: flex; flex-direction: column; gap: 1.5rem; }
+
+/* ── Summary numbers ── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.sum-cell {
+  background: var(--surface);
+  padding: 1rem 1.125rem;
+}
+
+.sum-label {
+  font-family: var(--mono);
+  font-size: 0.57rem;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.sum-value {
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.sum-value.accent { color: var(--accent); }
+.sum-value.green  { color: var(--green); }
+
+.sum-sub {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  color: var(--text3);
+  margin-top: 0.25rem;
+}
+
+/* Platform cut */
+.cut-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.cut-row:last-child { border-bottom: none; }
+.cut-row-label { color: var(--text2); }
+.cut-row-val { font-family: var(--mono); font-weight: 600; }
+.cut-row-val.gross { color: var(--text); }
+.cut-row-val.cut   { color: var(--red); }
+.cut-row-val.net   { color: var(--green); }
+
+/* Chart */
+.chart-wrap { position: relative; height: 180px; margin-bottom: 0.5rem; }
+.donut-wrap { position: relative; height: 160px; }
+
+/* Goal */
+.goal-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.125rem;
+  border-top: 1px solid var(--border);
+}
+
+.goal-lbl { font-size: 0.78rem; color: var(--text2); white-space: nowrap; }
+
+.goal-input-wrap { display: flex; align-items: center; gap: 0.3rem; flex: 1; }
+
+.goal-sym { font-family: var(--mono); font-size: 0.8rem; color: var(--text3); }
+
+.goal-num {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border2);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  width: 70px;
+  text-align: center;
+  outline: none;
+  padding: 2px 4px;
+}
+
+.goal-num:focus { border-bottom-color: var(--accent); }
+
+.goal-msg {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--text2);
+  text-align: right;
+  min-width: 100px;
+  line-height: 1.4;
+}
+
+.goal-msg strong { color: var(--text); }
+
+/* ── Insight box ── */
+.insight {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  padding: 0.875rem 1.125rem;
+  font-size: 0.78rem;
+  color: var(--text2);
+  line-height: 1.55;
+}
+
+.insight strong { color: var(--text); }
+
+/* ── CTA ── */
+.cta-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.cta-block h3 {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.cta-block p {
+  font-size: 0.82rem;
+  color: var(--text2);
+  margin-bottom: 1.25rem;
+  line-height: 1.5;
+}
+
+.cta-btn {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+  padding: 0.65rem 1.5rem;
+  border-radius: 2px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.cta-btn:hover { background: var(--accent2); }
+
+.cta-sub-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 0.875rem;
+}
+
+.cta-sub-links a {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text3);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+  transition: color 0.15s;
+}
+
+.cta-sub-links a:hover { color: var(--text2); }
+
+/* ── Footer ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 1.25rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: var(--bg2);
+  position: relative;
+  z-index: 1;
+}
+
+.footer-links { display: flex; gap: 1.5rem; }
+
+.footer-links a {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text3);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color 0.15s;
+}
+
+.footer-links a:hover { color: var(--accent); }
+
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.footer-copy {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  color: var(--text3);
+}
+
+/* ── Tier color helpers ── */
+.tc-0 { color: var(--t0); }
+.tc-1 { color: var(--t1); }
+.tc-2 { color: var(--t2); }
+.tc-3 { color: var(--t3); }
+.tc-4 { color: var(--t4); }
+
+.mb-card { margin-bottom: 1.5rem; }
+
+section + section { margin-top: 1.5rem; }
+</style>
+</head>
+<body class="layer">
+
+<!-- Header -->
+<header class="layer">
+  <a href="https://devkoan.substack.com" class="logo">devkoan</a>
+  <div class="header-right">
+    <nav class="nav-links">
+      <a href="https://devkoan.github.io/devkoan-tools/">All Tools</a>
+      <a href="https://devkoan.github.io/privacy-policy-generator/">Privacy Policy</a>
+      <a href="https://devkoan.github.io/revenue-estimator/">Revenue Estimator</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Hero -->
+<div class="hero layer">
+  <div class="tag"><span class="tag-dot"></span>Free Tool — App Pricing Calculator</div>
+  <h1>Price your app.<br><em>Before you ship it.</em></h1>
+  <p class="hero-desc">Model multiple pricing tiers, pick a platform, set your conversion rates, and see exactly what you'll earn — month by month.</p>
+</div>
+
+<!-- Main -->
+<div class="main layer">
+
+  <!-- Left: inputs -->
+  <div class="left-col">
+
+    <!-- Platform -->
+    <div class="card mb-card">
+      <div class="card-header">
+        <span class="card-title">Platform & Fee</span>
+      </div>
+      <div class="card-body">
+        <div class="platform-row" id="platform-pills">
+          <button class="pill active" data-fee="0.30" onclick="setPlatform(this)">App Store (30%)</button>
+          <button class="pill" data-fee="0.15" onclick="setPlatform(this)">App Store SB (15%)</button>
+          <button class="pill" data-fee="0.15" onclick="setPlatform(this)">Google Play (15%)</button>
+          <button class="pill" data-fee="0.10" onclick="setPlatform(this)">Gumroad (10%)</button>
+          <button class="pill" data-fee="0.00" onclick="setPlatform(this)">Direct (0%)</button>
+        </div>
+        <div class="fee-display">Platform takes <strong id="fee-pct">30%</strong> — you keep <strong id="fee-keep">70%</strong></div>
+      </div>
+    </div>
+
+    <!-- Billing model -->
+    <div class="card mb-card">
+      <div class="card-header">
+        <span class="card-title">Billing Model</span>
+      </div>
+      <div class="card-body">
+        <div class="model-row" id="model-pills">
+          <button class="pill active" data-model="monthly" onclick="setModel(this)">Monthly Sub</button>
+          <button class="pill" data-model="annual" onclick="setModel(this)">Annual Sub</button>
+          <button class="pill" data-model="onetime" onclick="setModel(this)">One-Time</button>
+          <button class="pill" data-model="freemium" onclick="setModel(this)">Freemium</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tiers -->
+    <div class="card mb-card">
+      <div class="card-header">
+        <span class="card-title">Pricing Tiers</span>
+        <span class="card-title" style="color:var(--text3)" id="tier-count">3 tiers</span>
+      </div>
+      <div class="card-body">
+        <div class="tier-list" id="tier-list"></div>
+        <button class="add-tier-btn" onclick="addTier()">+ Add tier</button>
+      </div>
+    </div>
+
+    <!-- Growth -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Monthly Growth Rate</span></div>
+      <div class="card-body">
+        <div class="growth-row">
+          <span class="growth-label">User growth per month</span>
+          <span class="growth-val" id="growth-val">+5%</span>
+        </div>
+        <input type="range" id="sl-growth" min="0" max="30" step="0.5" value="5">
+        <div style="display:flex;justify-content:space-between;margin-top:4px">
+          <span style="font-family:var(--mono);font-size:0.58rem;color:var(--text3)">0%</span>
+          <span style="font-family:var(--mono);font-size:0.58rem;color:var(--text3)">30%</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: outputs -->
+  <div class="right-col">
+
+    <!-- Summary -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Monthly Summary</span></div>
+      <div class="summary-grid">
+        <div class="sum-cell">
+          <div class="sum-label">Gross Revenue</div>
+          <div class="sum-value" id="sum-gross">$0</div>
+          <div class="sum-sub" id="sum-sales">0 sales</div>
+        </div>
+        <div class="sum-cell">
+          <div class="sum-label">Net Revenue</div>
+          <div class="sum-value green" id="sum-net">$0</div>
+          <div class="sum-sub" id="sum-cut">after platform cut</div>
+        </div>
+        <div class="sum-cell">
+          <div class="sum-label">Annual (net)</div>
+          <div class="sum-value accent" id="sum-annual">$0</div>
+          <div class="sum-sub">month 1 × 12</div>
+        </div>
+        <div class="sum-cell">
+          <div class="sum-label">Daily net</div>
+          <div class="sum-value" id="sum-daily">$0</div>
+          <div class="sum-sub" id="sum-users">0 total users</div>
+        </div>
+      </div>
+
+      <!-- Platform cut breakdown -->
+      <div style="padding: 0.875rem 1.125rem; border-top: 1px solid var(--border);">
+        <div class="cut-row">
+          <span class="cut-row-label">Gross</span>
+          <span class="cut-row-val gross" id="cut-gross">$0</span>
+        </div>
+        <div class="cut-row">
+          <span class="cut-row-label">Platform fee</span>
+          <span class="cut-row-val cut" id="cut-fee">−$0</span>
+        </div>
+        <div class="cut-row">
+          <span class="cut-row-label">You keep</span>
+          <span class="cut-row-val net" id="cut-net">$0</span>
+        </div>
+      </div>
+
+      <!-- Goal -->
+      <div class="goal-line">
+        <span class="goal-lbl">Monthly goal</span>
+        <div class="goal-input-wrap">
+          <span class="goal-sym">$</span>
+          <input type="number" class="goal-num" id="goal-num" value="1000" min="1">
+          <span class="goal-sym">/mo</span>
+        </div>
+        <div class="goal-msg" id="goal-msg">—</div>
+      </div>
+    </div>
+
+    <!-- Tier breakdown donut -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Revenue by Tier</span></div>
+      <div class="card-body">
+        <div class="donut-wrap">
+          <canvas id="donut-chart"></canvas>
+        </div>
+        <div id="tier-legend" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem;"></div>
+      </div>
+    </div>
+
+    <!-- 12-month chart -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">12-Month Net Revenue Projection</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <canvas id="bar-chart"></canvas>
+        </div>
+        <div id="yr-total" style="font-family:var(--mono);font-size:0.7rem;color:var(--text3);margin-top:0.5rem;text-align:right;"></div>
+      </div>
+    </div>
+
+    <!-- Insight -->
+    <div class="insight" id="insight-box">
+      Add your tiers above and the numbers will update instantly.
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-block">
+      <h3>devkoan</h3>
+      <p>I write about shipping indie apps, pricing strategies, and reaching financial independence as a solo developer.</p>
+      <a href="https://devkoan.substack.com" class="cta-btn" target="_blank" rel="noopener">Read the newsletter →</a>
+      <div class="cta-sub-links">
+        <a href="https://devkoan.gumroad.com" target="_blank" rel="noopener">Gumroad products</a>
+        <a href="https://devkoan.github.io/devkoan-tools/" target="_blank" rel="noopener">All free tools</a>
+        <a href="https://devkoan.github.io/privacy-policy-generator/" target="_blank" rel="noopener">Privacy policy tool</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="layer">
+  <div class="footer-links">
+    <a href="https://devkoan.substack.com" target="_blank">Newsletter</a>
+    <a href="https://devkoan.gumroad.com" target="_blank">Products</a>
+    <a href="https://devkoan.github.io/devkoan-tools/">Tools</a>
+  </div>
+  <div class="footer-right">
+    <span class="footer-copy">devkoan © 2026 · Free forever · No account needed</span>
+  </div>
+</footer>
+
+<script>
+/* ── State ── */
+const COLORS = ['#f5c842','#38bdf8','#a78bfa','#fb7185','#34d399'];
+const TIER_DEFAULTS = [
+  { name:'Free',    price:0,    users:5000, conv:0  },
+  { name:'Pro',     price:9.99, users:5000, conv:2  },
+  { name:'Lifetime',price:49,   users:5000, conv:0.5},
+];
+
+let platformFee = 0.30;
+let billingModel = 'monthly';
+let growthRate   = 0.05;
+let goalTarget   = 1000;
+
+let tiers = TIER_DEFAULTS.map((t,i) => ({...t, id: i}));
+let nextId = tiers.length;
+
+/* ── Charts ── */
+const barCtx   = document.getElementById('bar-chart').getContext('2d');
+const donutCtx = document.getElementById('donut-chart').getContext('2d');
+const MONTHS   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const barChart = new Chart(barCtx, {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [] },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161d27',
+        borderColor: '#1e2a38',
+        borderWidth: 1,
+        titleColor: '#6b8099',
+        bodyColor: '#d4e0ee',
+        titleFont: { family: 'JetBrains Mono', size: 10 },
+        bodyFont:  { family: 'JetBrains Mono', size: 11 },
+        callbacks: {
+          label: c => ' $' + c.parsed.y.toLocaleString(undefined,{maximumFractionDigits:0})
+        }
+      }
+    },
+    scales: {
+      x: {
+        stacked: true,
+        grid: { color: '#0d1117' },
+        ticks: { color:'#334455', font:{ family:'JetBrains Mono', size:9 } },
+        border: { color:'#1e2a38' }
+      },
+      y: {
+        stacked: true,
+        grid: { color: '#111820' },
+        ticks: {
+          color:'#334455',
+          font:{ family:'JetBrains Mono', size:9 },
+          callback: v => '$'+(v>=1000?(v/1000).toFixed(1)+'k':v)
+        },
+        border: { color:'#1e2a38' }
+      }
+    }
+  }
+});
+
+const donutChart = new Chart(donutCtx, {
+  type: 'doughnut',
+  data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 0, hoverOffset: 4 }] },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161d27',
+        borderColor: '#1e2a38',
+        borderWidth: 1,
+        titleColor: '#6b8099',
+        bodyColor: '#d4e0ee',
+        titleFont: { family: 'JetBrains Mono', size: 10 },
+        bodyFont:  { family: 'JetBrains Mono', size: 11 },
+        callbacks: {
+          label: c => ' $' + c.parsed.toLocaleString(undefined,{maximumFractionDigits:0}) + '/mo net'
+        }
+      }
+    }
+  }
+});
+
+/* ── Platform ── */
+function setPlatform(el) {
+  document.querySelectorAll('#platform-pills .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  platformFee = parseFloat(el.dataset.fee);
+  document.getElementById('fee-pct').textContent  = Math.round(platformFee*100)+'%';
+  document.getElementById('fee-keep').textContent = Math.round((1-platformFee)*100)+'%';
+  recalc();
+}
+
+function setModel(el) {
+  document.querySelectorAll('#model-pills .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  billingModel = el.dataset.model;
+  recalc();
+}
+
+/* ── Tiers ── */
+function tierNetMonthly(t) {
+  if (!t.price || t.price <= 0) return 0;
+  const sales = t.users * (t.conv / 100);
+  let gross = sales * t.price;
+  if (billingModel === 'annual') gross = gross; // price IS annual
+  const net = gross * (1 - platformFee);
+  return net;
+}
+
+function tierGrossMonthly(t) {
+  if (!t.price || t.price <= 0) return 0;
+  return t.users * (t.conv / 100) * t.price;
+}
+
+function tierSales(t) {
+  if (!t.price || t.price <= 0) return 0;
+  return Math.round(t.users * (t.conv / 100));
+}
+
+function renderTiers() {
+  const list = document.getElementById('tier-list');
+  list.innerHTML = '';
+  tiers.forEach((t, idx) => {
+    const color = COLORS[idx % COLORS.length];
+    const net   = tierNetMonthly(t);
+    const gross = tierGrossMonthly(t);
+    const div = document.createElement('div');
+    div.className = 'tier-item';
+    div.innerHTML = `
+      <div class="tier-accent-bar" style="background:${color}"></div>
+      <div class="tier-row1">
+        <input class="tier-name-input" value="${t.name}" oninput="updateTier(${t.id},'name',this.value)" style="color:${color}">
+        <div class="tier-price-wrap">
+          <span class="tier-price-sym">$</span>
+          <input class="tier-price-input" type="number" min="0" step="0.01" value="${t.price}" oninput="updateTier(${t.id},'price',this.value)">
+        </div>
+        <button class="tier-del" onclick="delTier(${t.id})" title="Remove tier">×</button>
+      </div>
+      <div class="tier-row2">
+        <div class="tier-field">
+          <label>Monthly visitors</label>
+          <input class="tier-field-input" type="number" min="0" value="${t.users}" oninput="updateTier(${t.id},'users',this.value)">
+        </div>
+        <div class="tier-field">
+          <label>Conversion %</label>
+          <input class="tier-field-input" type="number" min="0" max="100" step="0.1" value="${t.conv}" oninput="updateTier(${t.id},'conv',this.value)">
+        </div>
+      </div>
+      <div class="tier-output">
+        <span class="tier-rev-gross">Gross $${gross.toFixed(0)}/mo · ${tierSales(t)} sales</span>
+        <span class="tier-rev-net" style="color:${color}">Net $${net.toFixed(0)}/mo</span>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+  document.getElementById('tier-count').textContent = tiers.length + ' tier' + (tiers.length !== 1 ? 's' : '');
+}
+
+function updateTier(id, field, val) {
+  const t = tiers.find(t=>t.id===id);
+  if (!t) return;
+  if (field === 'name') t.name  = val;
+  if (field === 'price') t.price = parseFloat(val)||0;
+  if (field === 'users') t.users = parseInt(val)||0;
+  if (field === 'conv')  t.conv  = parseFloat(val)||0;
+  recalc();
+}
+
+function addTier() {
+  if (tiers.length >= 5) return;
+  tiers.push({ id: nextId++, name: 'Tier '+(tiers.length+1), price: 4.99, users: 1000, conv: 1 });
+  renderTiers();
+  recalc();
+}
+
+function delTier(id) {
+  if (tiers.length <= 1) return;
+  tiers = tiers.filter(t => t.id !== id);
+  renderTiers();
+  recalc();
+}
+
+/* ── Main calc ── */
+function recalc() {
+  renderTiers();
+
+  const grossMo = tiers.reduce((s,t) => s + tierGrossMonthly(t), 0);
+  const netMo   = tiers.reduce((s,t) => s + tierNetMonthly(t), 0);
+  const totalSales = tiers.reduce((s,t) => s + tierSales(t), 0);
+  const totalUsers = tiers.reduce((s,t) => s + (t.users||0), 0);
+  const cutAmt  = grossMo - netMo;
+
+  // Summary
+  document.getElementById('sum-gross').textContent  = fmt(grossMo);
+  document.getElementById('sum-net').textContent    = fmt(netMo);
+  document.getElementById('sum-annual').textContent = fmt(netMo * 12);
+  document.getElementById('sum-daily').textContent  = fmt(netMo / 30);
+  document.getElementById('sum-sales').textContent  = totalSales + ' sales/mo';
+  document.getElementById('sum-users').textContent  = totalUsers.toLocaleString() + ' visitors';
+  document.getElementById('cut-gross').textContent  = fmt(grossMo);
+  document.getElementById('cut-fee').textContent    = '−' + fmt(cutAmt);
+  document.getElementById('cut-net').textContent    = fmt(netMo);
+
+  // Goal
+  const goal = parseFloat(document.getElementById('goal-num').value) || 1000;
+  const pct  = netMo > 0 ? Math.round((netMo / goal) * 100) : 0;
+  const diff = netMo - goal;
+  let goalMsg = '';
+  if (netMo === 0) {
+    goalMsg = 'Set tiers above';
+  } else if (diff >= 0) {
+    goalMsg = `<strong>✓ Goal hit</strong><br>+${fmt(diff)} surplus`;
+  } else {
+    goalMsg = `<strong>${pct}% there</strong><br>${fmt(Math.abs(diff))} to go`;
+  }
+  document.getElementById('goal-msg').innerHTML = goalMsg;
+
+  // Donut
+  const paidTiers  = tiers.filter(t => t.price > 0 && tierNetMonthly(t) > 0);
+  donutChart.data.labels   = paidTiers.map(t => t.name);
+  donutChart.data.datasets[0].data = paidTiers.map(t => tierNetMonthly(t));
+  donutChart.data.datasets[0].backgroundColor = paidTiers.map((t,i) => COLORS[tiers.indexOf(t) % COLORS.length]);
+  donutChart.update('none');
+
+  // Legend
+  const legend = document.getElementById('tier-legend');
+  legend.innerHTML = '';
+  paidTiers.forEach((t,i) => {
+    const color = COLORS[tiers.indexOf(t) % COLORS.length];
+    const pctShare = grossMo > 0 ? Math.round(tierNetMonthly(t)/netMo*100) : 0;
+    const span = document.createElement('div');
+    span.style.cssText = `display:flex;align-items:center;gap:0.35rem;font-family:var(--mono);font-size:0.6rem;color:var(--text2)`;
+    span.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>${t.name} ${pctShare}%`;
+    legend.appendChild(span);
+  });
+
+  // Bar chart — stacked by tier, 12 months with growth
+  const gr = growthRate;
+  barChart.data.datasets = tiers
+    .filter(t => t.price > 0)
+    .map((t, i) => {
+      const color = COLORS[tiers.indexOf(t) % COLORS.length];
+      const base  = tierNetMonthly(t);
+      return {
+        label: t.name,
+        data: MONTHS.map((_, m) => Math.round(base * Math.pow(1+gr, m))),
+        backgroundColor: color + '99',
+        borderColor: color,
+        borderWidth: 1,
+        borderRadius: 2,
+        stack: 'revenue',
+      };
+    });
+  barChart.update('none');
+
+  // Annual projected total
+  const yrTotal = MONTHS.reduce((s,_,m) => s + netMo * Math.pow(1+gr, m), 0);
+  document.getElementById('yr-total').textContent =
+    'Projected 12-month total (net): ' + fmt(yrTotal);
+
+  // Insight
+  buildInsight(netMo, grossMo, cutAmt, totalSales, paidTiers, yrTotal);
+}
+
+function buildInsight(netMo, grossMo, cutAmt, sales, paidTiers, yrTotal) {
+  const box = document.getElementById('insight-box');
+  if (netMo === 0) {
+    box.innerHTML = 'Add a paid tier above to see your revenue projection.';
+    return;
+  }
+
+  const topTier = paidTiers.length
+    ? paidTiers.reduce((a,b) => tierNetMonthly(a)>tierNetMonthly(b)?a:b)
+    : null;
+
+  const lines = [];
+
+  if (topTier) {
+    const share = Math.round(tierNetMonthly(topTier)/netMo*100);
+    if (share > 70) {
+      lines.push(`<strong>${topTier.name}</strong> drives ${share}% of your net revenue. That's concentration risk — if that tier underperforms, everything underperforms.`);
+    }
+  }
+
+  if (platformFee >= 0.30) {
+    lines.push(`The 30% platform fee costs you <strong>${fmt(cutAmt)}/mo</strong>. Once you hit 12 months with Apple, check if you qualify for the Small Business Program (15%).`);
+  }
+
+  const dailySales = sales / 30;
+  if (dailySales < 1) {
+    lines.push(`You need <strong>${dailySales.toFixed(2)} sales/day</strong>. That's less than one — which means some days will be zero. That's normal for indie apps, but don't read daily numbers.`);
+  }
+
+  if (growthRate > 0) {
+    lines.push(`At ${Math.round(growthRate*100)}%/mo growth, year-one net comes to <strong>${fmt(yrTotal)}</strong>.`);
+  }
+
+  box.innerHTML = lines.length ? lines.join(' ') : `You're projecting <strong>${fmt(netMo)}/mo</strong> net. That's <strong>${fmt(yrTotal)}</strong> over 12 months at current settings.`;
+}
+
+/* ── Helpers ── */
+function fmt(n) {
+  if (n === 0) return '$0';
+  if (n >= 10000) return '$' + (n/1000).toFixed(1) + 'k';
+  return '$' + n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+}
+
+/* ── Init ── */
+document.getElementById('sl-growth').addEventListener('input', function() {
+  growthRate = parseFloat(this.value) / 100;
+  document.getElementById('growth-val').textContent = '+' + this.value + '%';
+  recalc();
+});
+
+document.getElementById('goal-num').addEventListener('input', recalc);
+
+renderTiers();
+recalc();
+</script>
+</body>
+</html>
