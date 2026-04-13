@@ -810,6 +810,92 @@ footer {
 
 .mb-card { margin-bottom: 1.5rem; }
 section + section { margin-top: 1.5rem; }
+
+/* ── Opinion line ── */
+.hero-opinion {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text3);
+  margin-top: 1rem;
+  letter-spacing: 0.02em;
+  padding-left: 0.875rem;
+  border-left: 2px solid var(--border2);
+  line-height: 1.55;
+}
+.hero-opinion em { color: var(--text2); font-style: normal; }
+
+/* ── Share button ── */
+.share-btn {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  color: var(--text3);
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: all 0.15s;
+}
+.share-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(0.75rem);
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.55rem 1.25rem;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 100;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Related reading ── */
+.related-reading {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.related-list { list-style: none; }
+.related-item {
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+.related-item:last-child { border-bottom: none; }
+.related-item:hover { background: var(--surface2); }
+.related-item a { text-decoration: none; display: block; }
+.related-item-tag {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+.related-item-title {
+  font-size: 0.82rem;
+  color: var(--text);
+  line-height: 1.45;
+  margin-bottom: 0.2rem;
+}
+.related-item-desc {
+  font-size: 0.72rem;
+  color: var(--text2);
+  line-height: 1.45;
+}
 </style>
 </head>
 <body class="layer">
@@ -832,6 +918,7 @@ section + section { margin-top: 1.5rem; }
   <div class="tag"><span class="tag-dot"></span>Free Tool — Solopreneur Revenue Calculator</div>
   <h1>Model your income.<br><em>Before you commit to it.</em></h1>
   <p class="hero-desc">Whether you're building a SaaS, doing consulting, selling digital products, or shipping an app — put the numbers in and see what you'll actually earn, month by month.</p>
+  <p class="hero-opinion">"Most solo builders underprice. <em>Start with what feels uncomfortable.</em>"</p>
 </div>
 
 <!-- Onboarding -->
@@ -976,7 +1063,10 @@ section + section { margin-top: 1.5rem; }
 
     <!-- Summary -->
     <div class="card">
-      <div class="card-header"><span class="card-title">Monthly Summary</span></div>
+      <div class="card-header">
+        <span class="card-title">Monthly Summary</span>
+        <button class="share-btn" onclick="shareScenario()">Share scenario →</button>
+      </div>
       <div class="summary-grid">
         <div class="sum-cell">
           <div class="sum-label">Gross Revenue</div>
@@ -1055,6 +1145,36 @@ section + section { margin-top: 1.5rem; }
     <!-- Insight -->
     <div class="insight" id="insight-box">
       Add your revenue streams above and the numbers will update instantly.
+    </div>
+
+    <!-- Related reading -->
+    <div class="related-reading">
+      <div class="card-header">
+        <span class="card-title">If you're thinking about pricing →</span>
+      </div>
+      <ul class="related-list">
+        <li class="related-item">
+          <a href="https://devkoan.substack.com" target="_blank" rel="noopener">
+            <div class="related-item-tag">Pricing mindset</div>
+            <div class="related-item-title">Why most indie devs underprice (and how to fix it)</div>
+            <div class="related-item-desc">The psychological traps that keep solopreneurs at $9/mo when they should be at $29.</div>
+          </a>
+        </li>
+        <li class="related-item">
+          <a href="https://devkoan.substack.com" target="_blank" rel="noopener">
+            <div class="related-item-tag">Revenue model</div>
+            <div class="related-item-title">One product, three streams: how I structure my income</div>
+            <div class="related-item-desc">Consulting → digital product → subscription. The order matters more than the model.</div>
+          </a>
+        </li>
+        <li class="related-item">
+          <a href="https://devkoan.substack.com" target="_blank" rel="noopener">
+            <div class="related-item-tag">Goal math</div>
+            <div class="related-item-title">The $5k/mo number: what it actually requires</div>
+            <div class="related-item-desc">Working backwards from your goal to the audience size and conversion rates you need.</div>
+          </a>
+        </li>
+      </ul>
     </div>
 
     <!-- CTA -->
@@ -1487,6 +1607,89 @@ function fmt(n) {
   return '$' + n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/* ── Share / URL state ── */
+function getShareUrl() {
+  const state = {
+    pf:   platformFee,
+    bm:   billingModel,
+    gr:   Math.round(growthRate * 100),
+    goal: parseFloat(document.getElementById('goal-num').value) || 5000,
+    t:    tiers.map(t => [t.name, t.price, t.users, t.conv])
+  };
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  return window.location.origin + window.location.pathname + '?s=' + encoded;
+}
+
+function shareScenario() {
+  const url = getShareUrl();
+  window.history.replaceState(null, '', url);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('Link copied — paste anywhere'));
+  } else {
+    const inp = document.createElement('input');
+    inp.value = url;
+    inp.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(inp);
+    inp.select();
+    document.execCommand('copy');
+    document.body.removeChild(inp);
+    showToast('Link copied — paste anywhere');
+  }
+}
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('visible')));
+  setTimeout(() => {
+    t.classList.remove('visible');
+    setTimeout(() => t.remove(), 300);
+  }, 2400);
+}
+
+function loadFromUrl() {
+  const s = new URLSearchParams(window.location.search).get('s');
+  if (!s) return false;
+  try {
+    const state = JSON.parse(decodeURIComponent(escape(atob(s))));
+    platformFee  = state.pf;
+    billingModel = state.bm;
+    growthRate   = state.gr / 100;
+
+    document.getElementById('goal-num').value          = state.goal;
+    document.getElementById('sl-growth').value         = state.gr;
+    document.getElementById('growth-val').textContent  = '+' + state.gr + '%';
+
+    tiers  = state.t.map((t, i) => ({ id: i, name: t[0], price: t[1], users: t[2], conv: t[3] }));
+    nextId = tiers.length;
+
+    /* Sync platform pill */
+    const pills = document.querySelectorAll('#platform-pills .pill');
+    let matched = false;
+    pills.forEach(p => {
+      const m = Math.abs(parseFloat(p.dataset.fee) - platformFee) < 0.001;
+      p.classList.toggle('active', m);
+      if (m) matched = true;
+    });
+    if (!matched) pills[pills.length - 1].classList.add('active');
+    const fpct  = platformFee < 0.01 ? (platformFee*100).toFixed(1) : Math.round(platformFee*100);
+    const fkeep = platformFee < 0.01 ? (100-platformFee*100).toFixed(1) : Math.round((1-platformFee)*100);
+    document.getElementById('fee-pct').textContent  = fpct + '%';
+    document.getElementById('fee-keep').textContent = fkeep + '%';
+
+    /* Sync billing model pill */
+    document.querySelectorAll('#model-pills .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.model === billingModel);
+    });
+
+    return true;
+  } catch(e) { return false; }
+}
+
 /* ── Onboarding ── */
 function dismissOnboarding() {
   const wrap = document.getElementById('onboard-wrap');
@@ -1527,8 +1730,10 @@ try {
   }
 } catch(e) {}
 
-/* Load default scenario */
-loadScenario('consulting');
+/* Load from shared URL, or fall back to default scenario */
+if (!loadFromUrl()) {
+  loadScenario('consulting');
+}
 </script>
 </body>
 </html>
